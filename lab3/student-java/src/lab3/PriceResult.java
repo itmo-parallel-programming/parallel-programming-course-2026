@@ -20,10 +20,15 @@ public final class PriceResult {
     private final Kind kind;
     private final int[] flightIds, prices;
 
-    PriceResult(Kind kind, int[] flightIds, int[] prices) {
+    private PriceResult(Kind kind, int[] flightIds, int[] prices) {
         this.kind = kind;
         this.flightIds = flightIds;
         this.prices = prices;
+    }
+
+    public static PriceResult available(int[] flightIds, int[] prices) {
+        if (flightIds.length != prices.length) throw new IllegalArgumentException("one fare per flight required");
+        return new PriceResult(Kind.OK, flightIds.clone(), prices.clone());
     }
 
     public Kind kind() { return kind; }

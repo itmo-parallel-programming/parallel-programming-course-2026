@@ -2,6 +2,8 @@ package lab3mock;
 
 import lab3.Pricing;
 import lab3.Schedule;
+import lab3mock.model.AirlineProfile;
+import lab3mock.model.FlightInventory;
 
 import java.io.*;
 import java.net.InetSocketAddress;
@@ -30,59 +32,29 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class Mock {
     static final long DONE_GRACE_MS = 20;
 
-    record Airline(String code, int limit, double medianMs, double sigma, double tailProb, int tailMs, double errProb) {}
-
     final Schedule sch;
-    final Airline[] airlines;
+    final AirlineProfile[] airlines;
     final AtomicInteger[] inFlight;
     final AtomicInteger[] maxInFlight;
-    /** sorted (segmentKey << 24 | flightId) */
-    final long[] index;
+    final FlightInventory inventory;
     final ScheduledThreadPoolExecutor timer;
     final ConcurrentHashMap<Long, SearchState> searches = new ConcurrentHashMap<>();
     final AtomicLong total = new AtomicLong(), ok = new AtomicLong(), err = new AtomicLong(), limit = new AtomicLong(),
             cancelled = new AtomicLong(), orphans = new AtomicLong(), dones = new AtomicLong(), bad = new AtomicLong();
 
-    Mock(Schedule sch, Airline[] byId) {
+    Mock(Schedule sch, AirlineProfile[] byId) {
         this.sch = sch;
         this.airlines = byId;
         inFlight = new AtomicInteger[byId.length];
         maxInFlight = new AtomicInteger[byId.length];
         for (int i = 0; i < byId.length; i++) { inFlight[i] = new AtomicInteger(); maxInFlight[i] = new AtomicInteger(); }
-        index = buildIndex(sch);
+        inventory = new FlightInventory(sch);
         timer = new ScheduledThreadPoolExecutor(Math.max(2, Runtime.getRuntime().availableProcessors() / 4), r -> {
             Thread t = new Thread(r, "mock-timer");
             t.setDaemon(true);
             return t;
         });
         timer.setRemoveOnCancelPolicy(true);
-    }
-
-    long segKey(int al, int from, int to, int day) {
-        return (((long) al * sch.nAirports + from) * sch.nAirports + to) * 16 + day;
-    }
-
-    long[] buildIndex(Schedule s) {
-        long[] a = new long[s.nFlights];
-        for (int f = 0; f < s.nFlights; f++)
-            a[f] = segKey(s.airline(f), s.from(f), s.to(f), s.dep(f) / 1440) << 24 | f;
-        Arrays.parallelSort(a);
-        return a;
-    }
-
-    /** Flight ids of airline al on from->to departing on day. */
-    int[] flights(int al, int from, int to, int day) {
-        long k = segKey(al, from, to, day);
-        int lo = lowerBound(k << 24), hi = lowerBound((k + 1) << 24);
-        int[] r = new int[hi - lo];
-        for (int i = lo; i < hi; i++) r[i - lo] = (int) (index[i] & 0xFFFFFF);
-        return r;
-    }
-
-    int lowerBound(long v) {
-        int lo = 0, hi = index.length;
-        while (lo < hi) { int m = (lo + hi) >>> 1; if (index[m] < v) lo = m + 1; else hi = m; }
-        return lo;
     }
 
     // ---------------------------------------------------------------- requests and searches
@@ -112,9 +84,9 @@ public final class Mock {
         int al = sch.airlineId(p[3]), from = sch.airportId(p[4]), to = sch.airportId(p[5]), day = Integer.parseInt(p[6]);
         total.incrementAndGet();
         if (al < 0 || from < 0 || to < 0 || day < 0 || day > 15) { bad.incrementAndGet(); c.send(reqId + " ERR"); return; }
-        Airline a = airlines[al];
+        AirlineProfile airline = airlines[al];
         int now = inFlight[al].incrementAndGet();
-        if (now > a.limit) {
+        if (now > airline.limit()) {
             inFlight[al].decrementAndGet();
             limit.incrementAndGet();
             c.send(reqId + " LIMIT");
@@ -126,13 +98,9 @@ public final class Mock {
         SearchState s = search(searchId);
         synchronized (s) { s.requests.add(r); }
         c.pending.put(reqId, r);
-        ThreadLocalRandom rnd = ThreadLocalRandom.current();
-        boolean error = rnd.nextDouble() < a.errProb;
-        double ms;
-        if (error) ms = 5 + rnd.nextDouble() * 10;
-        else if (rnd.nextDouble() < a.tailProb) ms = a.tailMs;
-        else ms = a.medianMs * Math.exp(a.sigma * rnd.nextGaussian());
-        r.task = timer.schedule(() -> answer(r, error, from, to, day), (long) (ms * 1000), TimeUnit.MICROSECONDS);
+        AirlineProfile.ReplyPlan reply = airline.nextReply(ThreadLocalRandom.current());
+        r.task = timer.schedule(() -> answer(r, reply.error(), from, to, day),
+                reply.delayMicros(), TimeUnit.MICROSECONDS);
     }
 
     void answer(Pending r, boolean error, int from, int to, int day) {
@@ -145,7 +113,7 @@ public final class Mock {
             return;
         }
         StringBuilder sb = new StringBuilder(64).append(r.reqId).append(" OK");
-        for (int f : flights(r.al, from, to, day)) {
+        for (int f : inventory.flights(r.al, from, to, day)) {
             if (Pricing.noSeats(f, r.searchId)) continue;
             sb.append(' ').append(f).append(':').append(Pricing.price(f, r.searchId, sch.price(f)));
         }
@@ -199,7 +167,7 @@ public final class Mock {
             if (airlines[i] == null) continue;
             if (!first) sb.append(',');
             first = false;
-            sb.append('"').append(airlines[i].code).append("\":").append(maxInFlight[i].get());
+            sb.append('"').append(airlines[i].code()).append("\":").append(maxInFlight[i].get());
         }
         return sb.append("}}").toString();
     }
@@ -269,15 +237,15 @@ public final class Mock {
         }
     }
 
-    static Airline[] loadAirlines(Path conf, Schedule s) throws IOException {
-        Airline[] byId = new Airline[s.nAirlines];
+    static AirlineProfile[] loadAirlines(Path conf, Schedule s) throws IOException {
+        AirlineProfile[] byId = new AirlineProfile[s.nAirlines];
         for (String line : Files.readAllLines(conf)) {
             line = line.strip();
             if (line.isEmpty() || line.startsWith("#")) continue;
             String[] p = line.split("\\s+");
             int id = s.airlineId(p[0]);
             if (id < 0) throw new IOException("unknown airline in " + conf + ": " + p[0]);
-            byId[id] = new Airline(p[0], Integer.parseInt(p[1]), Double.parseDouble(p[2]), Double.parseDouble(p[3]),
+            byId[id] = new AirlineProfile(p[0], Integer.parseInt(p[1]), Double.parseDouble(p[2]), Double.parseDouble(p[3]),
                     Double.parseDouble(p[4]), Integer.parseInt(p[5]), Double.parseDouble(p[6]));
         }
         for (int i = 0; i < byId.length; i++)

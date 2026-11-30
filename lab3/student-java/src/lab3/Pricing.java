@@ -2,7 +2,7 @@ package lab3;
 
 /**
  * Live price and seat availability of a flight in one search, as the airline mock reports them.
- * Integer-only, so Java and C++ give the same numbers.
+ * The simulator and the benchmark use the same deterministic integer calculation.
  *
  *   key      = (flightId << 32) ^ searchId              (64-bit, unsigned arithmetic)
  *   price    = base * (800 + (mix(key) >>> 32) % 601) / 1000          base = price from schedule.bin

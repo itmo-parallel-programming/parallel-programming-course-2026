@@ -12,8 +12,12 @@ import java.util.List;
  */
 public record Search(long id, String from, String to, int day, List<Route> routes, long deadlineNanos) {
 
+    public Search { routes = List.copyOf(routes); }
+
     /** A candidate route: 1–3 flights. */
     public record Route(List<Flight> flights) {
+        public Route { flights = List.copyOf(flights); }
+
         public int durationMinutes() { return flights.get(flights.size() - 1).arr() - flights.get(0).dep(); }
     }
 

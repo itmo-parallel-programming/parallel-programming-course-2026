@@ -1,9 +1,5 @@
 package lab3;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -25,16 +21,5 @@ public record Kit(AirlineClient client, Schedule schedule, Map<String, Integer> 
     public int intOption(String name, int fallback) {
         String v = options.get(name);
         return v == null ? fallback : Integer.parseInt(v);
-    }
-
-    static Map<String, Integer> loadLimits(Path airlinesConf) throws IOException {
-        Map<String, Integer> m = new HashMap<>();
-        for (String line : Files.readAllLines(airlinesConf)) {
-            line = line.strip();
-            if (line.isEmpty() || line.startsWith("#")) continue;
-            String[] p = line.split("\\s+");
-            m.put(p[0], Integer.parseInt(p[1]));
-        }
-        return Map.copyOf(m);
     }
 }

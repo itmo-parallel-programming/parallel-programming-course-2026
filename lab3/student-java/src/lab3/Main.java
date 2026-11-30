@@ -1,9 +1,10 @@
 package lab3;
 
+import lab3.benchmark.RouteBenchmark;
+import lab3.launcher.LocalAirlineServer;
 import lab3mock.Mock;
 
 import java.io.BufferedReader;
-import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -79,22 +80,8 @@ public final class Main {
             return;
         }
 
-        // Keep the mock's threads and heap out of the measured harness process.
-        Process mock = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                "-Xmx3g", "-cp", System.getProperty("java.class.path"), Mock.class.getName(),
-                "--schedule", data.resolve("schedule.bin").toString(),
-                "--airlines", data.resolve("airlines.conf").toString(), "--port", "0")
-                .redirectError(ProcessBuilder.Redirect.INHERIT).start();
-        Thread stopMock = new Thread(mock::destroy, "stop-airline-mock");
-        Runtime.getRuntime().addShutdownHook(stopMock);
-        try (BufferedReader output = mock.inputReader()) {
-            String port = output.readLine();
-            if (port == null) throw new IOException("Мок завершился до открытия порта");
-            Harness.main(withOptions(List.of(args), "--port", port));
-        } finally {
-            mock.destroy();
-            mock.waitFor();
-            Runtime.getRuntime().removeShutdownHook(stopMock);
+        try (LocalAirlineServer server = LocalAirlineServer.start(data)) {
+            Harness.main(withOptions(List.of(args), "--port", Integer.toString(server.port())));
         }
     }
 }

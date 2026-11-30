@@ -1,5 +1,7 @@
 package lab3;
 
+import lab3.routing.model.FlightTimetable;
+
 import java.io.IOException;
 import java.nio.ByteOrder;
 import java.nio.MappedByteBuffer;
@@ -13,7 +15,7 @@ import java.util.Map;
  * Read-only view of schedule.bin (format in the lab README). The file is memory-mapped, so opening is instant;
  * all getters are thread-safe. flightId = record index.
  */
-public final class Schedule {
+public final class Schedule implements FlightTimetable {
     private static final int HEADER = 16;
     private static final int RECORD = 20;
 
@@ -49,6 +51,9 @@ public final class Schedule {
             return new Schedule(ch.map(FileChannel.MapMode.READ_ONLY, 0, ch.size()));
         }
     }
+
+    @Override public int airportCount() { return nAirports; }
+    @Override public int flightCount() { return nFlights; }
 
     private int at(int flightId) { return recordsStart + flightId * RECORD; }
 
