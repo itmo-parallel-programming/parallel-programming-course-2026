@@ -1,0 +1,47 @@
+pool128  25 searches/s
+searches=625 keys=23116 attempts=23354 getMeanMs=76.666 queueExpired=0
+
+pool128  40 searches/s
+searches=1000 keys=37341 attempts=37734 getMeanMs=76.258 queueExpired=0
+
+pool128  50 searches/s
+searches=1250 keys=46136 attempts=46682 getMeanMs=69.079 queueExpired=0
+
+pool256  25 searches/s
+searches=625 keys=23116 attempts=23372 getMeanMs=76.372 queueExpired=0
+
+pool256  50 searches/s
+searches=1250 keys=46513 attempts=47044 getMeanMs=75.758 queueExpired=0
+
+pool256  80 searches/s
+searches=2000 keys=73734 attempts=74600 getMeanMs=75.824 queueExpired=0
+
+pool256  100 searches/s
+searches=2500 keys=92603 attempts=93647 getMeanMs=68.820 queueExpired=0
+
+virtual  25 searches/s
+searches=625 keys=23116 attempts=23341 getMeanMs=77.022 queueExpired=0
+
+virtual  100 searches/s
+searches=2500 keys=92724 attempts=93795 getMeanMs=75.951 queueExpired=0
+
+virtual  200 searches/s
+searches=5000 keys=184935 attempts=187030 getMeanMs=75.710 queueExpired=0
+FB waits=5 waitMs=77.5 expired=0
+FR waits=335 waitMs=2744.3 expired=0
+LO waits=427 waitMs=4739.0 expired=0
+U2 waits=57 waitMs=696.2 expired=0
+
+virtual  275 searches/s
+searches=6876 keys=254069 attempts=256979 getMeanMs=75.678 queueExpired=0
+FB waits=8 waitMs=38.4 expired=0
+FR waits=3769 waitMs=96653.7 expired=0
+LO waits=4257 waitMs=223409.5 expired=0
+U2 waits=709 waitMs=13732.0 expired=0
+
+virtual  325 searches/s
+searches=8126 keys=300843 attempts=304376 getMeanMs=75.356 queueExpired=0
+FB waits=208 waitMs=2238.1 expired=0
+FR waits=6937 waitMs=1296697.7 expired=0
+LO waits=6684 waitMs=1131287.1 expired=0
+U2 waits=2172 waitMs=80990.8 expired=0
