@@ -391,6 +391,5 @@ public final class Harness {
             allErrors.stream().limit(10).forEach(e -> System.out.println("  " + e));
         }
         h.client.close();
-        System.exit(0);
     }
 }

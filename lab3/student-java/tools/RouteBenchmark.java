@@ -44,7 +44,10 @@ public final class RouteBenchmark {
     }
 
     public static void main(String[] args) throws Exception {
-        Path data = Path.of("../data");
+        run(Path.of("../data"));
+    }
+
+    static void run(Path data) throws Exception {
         var index = new RouteIndex(Schedule.open(data.resolve("schedule.bin")));
         var queries = Stage1.readQueries(index.schedule, data.resolve("queries.txt"));
         int p = Runtime.getRuntime().availableProcessors();

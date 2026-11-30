@@ -295,8 +295,11 @@ public final class Mock {
         try (ServerSocket ss = new ServerSocket()) {
             ss.setReuseAddress(true);
             ss.bind(new InetSocketAddress("127.0.0.1", port), 1024);
-            System.out.printf("mock: %d flights, %d airlines, indexed in %d ms, listening on 127.0.0.1:%d%n",
-                    s.nFlights, s.nAirlines, (System.nanoTime() - t0) / 1_000_000, port);
+            // With an OS-assigned port, stdout reports readiness to the launcher.
+            if (port == 0) System.out.println(ss.getLocalPort());
+            var log = port == 0 ? System.err : System.out;
+            log.printf("mock: %d flights, %d airlines, indexed in %d ms, listening on 127.0.0.1:%d%n",
+                    s.nFlights, s.nAirlines, (System.nanoTime() - t0) / 1_000_000, ss.getLocalPort());
             while (true) {
                 Socket c = ss.accept();
                 c.setTcpNoDelay(true);

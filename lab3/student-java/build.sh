@@ -3,5 +3,5 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 rm -rf out && mkdir -p out
-javac --release 21 -d out $(find src -name '*.java')
+javac --release 21 -d out $(find src -name '*.java') tools/RouteBenchmark.java
 echo "built into $(pwd)/out"

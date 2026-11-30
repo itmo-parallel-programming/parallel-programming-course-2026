@@ -4,7 +4,20 @@
 
 ## Запуск
 
-Команды выполняются из `lab3/student-java` на JDK 21+. Генератор создаёт расписание из 9,6 млн рейсов. Полученная SHA-256 — `c0523277c3f260f3482c2947cd3e08f882904186cc79d3a20e6194a5d2e0da7d`.
+Общая точка входа для обоих этапов — `lab3.Main` (JDK 21+). В IntelliJ запустите `Main.main()` и введите номер задачи в консоли. Из терминала можно выбрать задачу сразу. Команды ниже выполняются из `lab3/student-java`.
+
+```bash
+./build.sh
+java -cp out lab3.Main
+java -cp out lab3.Main forkjoin --threads 10 --threshold 2
+java -cp out lab3.Main bench > /tmp/lab3-routes.csv
+java -cp out lab3.Main blocking --rate 25 --opt pool=128
+java -cp out lab3.Main virtual --sweep 25,50,100
+```
+
+`blocking` и `virtual` автоматически запускают мок в отдельной JVM на свободном порту и останавливают его после замера. Чтобы использовать уже запущенный мок, передайте `--port 7700`. Путь к общим данным можно задать через `--data`.
+
+Для подготовки данных на чистой копии проекта выполните `./gen.sh`. Генератор создаёт расписание из 9,6 млн рейсов. Полученная SHA-256 — `c0523277c3f260f3482c2947cd3e08f882904186cc79d3a20e6194a5d2e0da7d`.
 
 ```bash
 ./gen.sh
