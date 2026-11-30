@@ -15,7 +15,7 @@ public class Stage1Check {
         Map<String, List<String>> want = parse(Files.readAllLines(expectedFile));
         Map<String, List<String>> got = parse(Files.readAllLines(Path.of(args[0])));
         int ok = 0, bad = 0;
-        for (var e : want.entrySet()) {
+        for (Map.Entry<String, List<String>> e : want.entrySet()) {
             List<String> g = got.get(e.getKey());
             if (g == null) { System.out.println(e.getKey() + ": MISSING"); bad++; continue; }
             List<String> w = e.getValue();

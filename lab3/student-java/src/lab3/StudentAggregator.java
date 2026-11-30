@@ -128,9 +128,9 @@ public final class StudentAggregator implements Aggregator {
         }
         // A queued request can expire without waiting for a free platform thread.
         // An active one completes its own result only after get has cleaned up.
-        var expiry = timer.schedule(() -> requests.values().forEach(Request::expireIfQueued),
+        ScheduledFuture<?> expiry = timer.schedule(() -> requests.values().forEach(Request::expireIfQueued),
                 cutoff - System.nanoTime(), NANOSECONDS);
-        var all = CompletableFuture.allOf(requests.values().stream().map(r -> r.result)
+        CompletableFuture<Void> all = CompletableFuture.allOf(requests.values().stream().map(r -> r.result)
                 .toArray(CompletableFuture<?>[]::new));
         requests.values().forEach(workers::execute);
         return all.whenComplete((unused, error) -> expiry.cancel(false)).thenApply(unused -> {

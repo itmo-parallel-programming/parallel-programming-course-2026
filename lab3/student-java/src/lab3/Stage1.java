@@ -35,16 +35,16 @@ public final class Stage1 {
             }
         }
         Schedule schedule = Schedule.open(data.resolve("schedule.bin"));
-        var index = new RouteIndex(schedule);
-        try (var search = new RouteSearch(index, mode, threads, threshold)) {
+        RouteIndex index = new RouteIndex(schedule);
+        try (RouteSearch search = new RouteSearch(index, mode, threads, threshold)) {
             for (Query q : readQueries(schedule, data.resolve("queries.txt"))) {
                 long start = System.nanoTime();
-                var result = search.search(q.from, q.to, q.day, null);
+                RouteIndex.Result result = search.search(q.from, q.to, q.day, null);
                 double ms = (System.nanoTime() - start) / 1e6;
                 System.out.printf(Locale.ROOT, "Q%d %s %s %d count=%d ms=%.3f%n", q.number,
                         schedule.airportCode(q.from), schedule.airportCode(q.to), q.day, result.count, ms);
                 for (int i = 0; i < result.size; i++) {
-                    var route = result.top[i];
+                    RouteIndex.Route route = result.top[i];
                     System.out.printf("  %d %d %s%n", route.price(), route.duration(), route.ids());
                 }
             }

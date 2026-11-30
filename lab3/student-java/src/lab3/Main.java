@@ -33,7 +33,7 @@ public final class Main {
             args = line.strip().split("\\s+");
         }
 
-        var options = new ArrayList<>(Arrays.asList(args).subList(1, args.length));
+        List<String> options = new ArrayList<>(Arrays.asList(args).subList(1, args.length));
         Path data = dataDirectory(options);
         switch (args[0]) {
             case "1", "sequential" -> Stage1.main(withOptions(options, "--data", data.toString(), "--mode", "sequential"));
@@ -67,7 +67,7 @@ public final class Main {
     }
 
     private static String[] withOptions(List<String> options, String... defaults) {
-        var args = new ArrayList<>(List.of(defaults));
+        List<String> args = new ArrayList<>(List.of(defaults));
         args.addAll(options);
         return args.toArray(String[]::new);
     }
@@ -87,7 +87,7 @@ public final class Main {
                 .redirectError(ProcessBuilder.Redirect.INHERIT).start();
         Thread stopMock = new Thread(mock::destroy, "stop-airline-mock");
         Runtime.getRuntime().addShutdownHook(stopMock);
-        try (var output = mock.inputReader()) {
+        try (BufferedReader output = mock.inputReader()) {
             String port = output.readLine();
             if (port == null) throw new IOException("Мок завершился до открытия порта");
             Harness.main(withOptions(List.of(args), "--port", port));

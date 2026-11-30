@@ -48,7 +48,7 @@ final class RouteSearch implements AutoCloseable {
                     parts.add(fixed.submit(() -> leaf(from, to, begin, end, work)));
                 }
                 RouteIndex.Result result = new RouteIndex.Result();
-                for (var part : parts) result.merge(part.get());
+                for (Future<RouteIndex.Result> part : parts) result.merge(part.get());
                 yield result;
             }
             case forkjoin -> forkJoin.invoke(new Task(from, to, lo, hi, work));
@@ -59,7 +59,7 @@ final class RouteSearch implements AutoCloseable {
         if (work == null) return index.scan(from, to, lo, hi);
         int id = workerId.get();
         long start = System.nanoTime();
-        var result = index.scan(from, to, lo, hi);
+        RouteIndex.Result result = index.scan(from, to, lo, hi);
         work.nanos[id] += System.nanoTime() - start;
         work.routes[id] += result.count;
         return result;

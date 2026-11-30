@@ -14,13 +14,13 @@ public final class RouteBenchmark {
 
     private static void measure(String series, RouteIndex index, List<Stage1.Query> queries,
                                 RouteSearch.Mode mode, int threads, int threshold, int... numbers) throws Exception {
-        try (var engine = new RouteSearch(index, mode, threads, threshold)) {
+        try (RouteSearch engine = new RouteSearch(index, mode, threads, threshold)) {
             for (int run = -WARMUP; run < RUNS; run++) {
                 for (int number : numbers) {
-                    var q = queries.get(number - 1);
-                    var work = series.equals("work") ? new RouteSearch.Work(threads) : null;
+                    Stage1.Query q = queries.get(number - 1);
+                    RouteSearch.Work work = series.equals("work") ? new RouteSearch.Work(threads) : null;
                     long start = System.nanoTime();
-                    var result = engine.search(q.from(), q.to(), q.day(), work);
+                    RouteIndex.Result result = engine.search(q.from(), q.to(), q.day(), work);
                     long elapsed = System.nanoTime() - start;
                     if (run < 0) continue;
                     if (work == null) {
@@ -48,8 +48,8 @@ public final class RouteBenchmark {
     }
 
     static void run(Path data) throws Exception {
-        var index = new RouteIndex(Schedule.open(data.resolve("schedule.bin")));
-        var queries = Stage1.readQueries(index.schedule, data.resolve("queries.txt"));
+        RouteIndex index = new RouteIndex(Schedule.open(data.resolve("schedule.bin")));
+        List<Stage1.Query> queries = Stage1.readQueries(index.schedule, data.resolve("queries.txt"));
         int p = Runtime.getRuntime().availableProcessors();
         List<Integer> sizes = new ArrayList<>();
         for (int n = 1; n < p; n *= 2) sizes.add(n);
@@ -58,16 +58,16 @@ public final class RouteBenchmark {
         System.out.println("series,mode,threads,threshold,query,run,elapsed_ns,worker,busy_ns,routes");
         measure("scale", index, queries, RouteSearch.Mode.sequential, 1, THRESHOLD, QUERIES);
         for (int n : sizes) {
-            for (var mode : List.of(RouteSearch.Mode.fixed, RouteSearch.Mode.forkjoin))
+            for (RouteSearch.Mode mode : List.of(RouteSearch.Mode.fixed, RouteSearch.Mode.forkjoin))
                 measure("scale", index, queries, mode, n, THRESHOLD, QUERIES);
         }
-        var q = queries.getFirst();
+        Stage1.Query q = queries.getFirst();
         long[] first = index.outgoing[q.from()];
         int width = RouteIndex.startAt(first, (q.day() + 1) * 1440) - RouteIndex.startAt(first, q.day() * 1440);
-        var thresholds = new TreeSet<>(List.of(1, 2, 4, 8, 16, 32, Math.max(1, width)));
+        TreeSet<Integer> thresholds = new TreeSet<>(List.of(1, 2, 4, 8, 16, 32, Math.max(1, width)));
         for (int threshold : thresholds)
             measure("threshold", index, queries, RouteSearch.Mode.forkjoin, p, threshold, q.number());
-        for (var mode : List.of(RouteSearch.Mode.fixed, RouteSearch.Mode.forkjoin))
+        for (RouteSearch.Mode mode : List.of(RouteSearch.Mode.fixed, RouteSearch.Mode.forkjoin))
             measure("work", index, queries, mode, p, 1, q.number());
     }
 }
