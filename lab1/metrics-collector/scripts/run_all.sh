@@ -35,15 +35,16 @@ else
     { lscpu | grep -E 'Model name|^CPU\(s\)|Thread|Core'; } >> "$OUT/env.txt" || true
 fi
 
+collectors=$("$JAVA" -cp "$CP" org.labs.Main --list-collectors)
 echo "collector,threads,mops" > "$OUT/throughput.csv"
-for c in single-thread empty-lock synchronized striped-lock thread-local double-buffer; do
+while IFS= read -r c; do
     # shellcheck disable=SC2086
-    "$JAVA" -cp "$CP" org.labs.benchmark.Benchmark "$c" $THREADS $BENCH_ARGS | tee -a "$OUT/throughput.csv"
-done
+    "$JAVA" -cp "$CP" org.labs.Main benchmark "$c" $THREADS $BENCH_ARGS | tee -a "$OUT/throughput.csv"
+done <<< "$collectors"
 
 echo "collector,snapshots,broken_percent,buckets_less,buckets_greater,record_calls,final_count,final_diff" > "$OUT/consistency.csv"
 for c in striped-lock thread-local double-buffer double-buffer-no-recheck; do
-    "$JAVA" -cp "$CP" org.labs.benchmark.ConsistencyCheck "$c" --repeat "$CONSISTENCY_REPEAT" | tee -a "$OUT/consistency.csv"
+    "$JAVA" -cp "$CP" org.labs.Main consistency "$c" --repeat "$CONSISTENCY_REPEAT" | tee -a "$OUT/consistency.csv"
 done
 
 python3 scripts/plot.py "$OUT/throughput.csv" "$OUT/throughput.svg"

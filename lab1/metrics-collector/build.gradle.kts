@@ -1,5 +1,5 @@
 plugins {
-    id("java")
+    application
 }
 
 group = "org.labs"
@@ -28,18 +28,23 @@ tasks.test {
     }
 }
 
-// ./gradlew benchmark --args="double-buffer 1 2 4 8 10"
-tasks.register<JavaExec>("benchmark") {
-    group = "lab"
-    description = "Замер пропускной способности одного коллектора (отдельная JVM на вызов)"
-    classpath = sourceSets.main.get().runtimeClasspath
-    mainClass = "org.labs.benchmark.Benchmark"
+application {
+    mainClass = "org.labs.Main"
 }
 
-// ./gradlew consistency --args="striped-lock"
-tasks.register<JavaExec>("consistency") {
-    group = "lab"
-    description = "Стресс-тест согласованности снимков sum(buckets) == count"
-    classpath = sourceSets.main.get().runtimeClasspath
-    mainClass = "org.labs.benchmark.ConsistencyCheck"
+tasks.named<JavaExec>("run") {
+    standardInput = System.`in`
+}
+
+mapOf(
+    "benchmark" to "Замер пропускной способности одного коллектора (отдельная JVM на вызов)",
+    "consistency" to "Стресс-тест согласованности снимков sum(buckets) == count"
+).forEach { (command, summary) ->
+    tasks.register<JavaExec>(command) {
+        group = "lab"
+        description = summary
+        classpath = sourceSets.main.get().runtimeClasspath
+        mainClass = application.mainClass
+        doFirst { setArgs(listOf(command) + args.orEmpty()) }
+    }
 }

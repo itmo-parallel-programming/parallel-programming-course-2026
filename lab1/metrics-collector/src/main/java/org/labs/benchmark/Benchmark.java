@@ -3,7 +3,6 @@ package org.labs.benchmark;
 import org.labs.MetricsCollector;
 import org.labs.collectors.CollectorType;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -16,39 +15,17 @@ public final class Benchmark {
     private Benchmark() {
     }
 
-    public static void main(String[] args) throws InterruptedException {
-        if (args.length == 0) {
-            System.err.println("Использование: Benchmark <collector> [threads...] [--seconds N] [--runs N] [--warmup N]");
-            System.err.println("Коллекторы: " + CollectorType.ids());
-            System.exit(2);
-        }
-
-        CollectorType type = CollectorType.byId(args[0]);
-        Settings defaults = Settings.defaults();
-        long warmup = defaults.warmupMillis();
-        long seconds = defaults.runMillis();
-        int runs = defaults.runs();
-        List<Integer> threads = new ArrayList<>();
-
-        for (int i = 1; i < args.length; i++) {
-            switch (args[i]) {
-                case "--seconds" -> seconds = (long) (Double.parseDouble(args[++i]) * 1000);
-                case "--warmup" -> warmup = (long) (Double.parseDouble(args[++i]) * 1000);
-                case "--runs" -> runs = Integer.parseInt(args[++i]);
-                default -> threads.add(Integer.parseInt(args[i]));
-            }
-        }
-        if (threads.isEmpty()) {
-            Arrays.stream(DEFAULT_THREADS).forEach(threads::add);
-        }
+    public static void run(CollectorType type, List<Integer> threads, Settings settings) throws InterruptedException {
         if (!type.threadSafe()) {
             threads = List.of(1);
+        } else if (threads.isEmpty()) {
+            threads = Arrays.stream(DEFAULT_THREADS).boxed().toList();
         }
-        Settings settings = new Settings(warmup, seconds, runs);
 
         long[] values = Zipf.generate();
         System.err.printf("%s, cpus=%d, warmup=%dms, %d x %dms%n",
-                type.title(), Runtime.getRuntime().availableProcessors(), warmup, runs, seconds);
+                type.title(), Runtime.getRuntime().availableProcessors(),
+                settings.warmupMillis(), settings.runs(), settings.runMillis());
 
         for (int t : threads) {
             Point point = measurePoint(type, values, t, settings);

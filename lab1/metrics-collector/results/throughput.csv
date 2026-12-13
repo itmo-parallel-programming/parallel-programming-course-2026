@@ -25,3 +25,8 @@ double-buffer,2,504.762
 double-buffer,4,790.698
 double-buffer,8,935.158
 double-buffer,10,979.836
+double-buffer-no-recheck,1,309.385
+double-buffer-no-recheck,2,603.424
+double-buffer-no-recheck,4,945.556
+double-buffer-no-recheck,8,1060.235
+double-buffer-no-recheck,10,1190.477
