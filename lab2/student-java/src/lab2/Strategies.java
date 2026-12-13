@@ -12,6 +12,7 @@ public final class Strategies {
 
     /** Всегда первый поток из enabled. */
     public static final class FirstAlive implements Strategy {
+        @Override
         public int pick(List<Integer> enabled, int last) {
             return enabled.get(0);
         }
@@ -25,8 +26,10 @@ public final class Strategies {
         public Replay(String trace) { this.trace = trace; }
 
         /** Сбросить позицию в трассе перед прогоном. */
+        @Override
         public void beginRun() { pos = 0; }
 
+        @Override
         public int pick(List<Integer> enabled, int last) {
             if (pos >= trace.length())
                 throw new IllegalStateException("trace " + trace + " ended after " + pos + " decisions, but the run goes on");
@@ -50,8 +53,10 @@ public final class Strategies {
             this.rnd = new Random(seed);
         }
 
+        @Override
         public void beginRun() { rnd = new Random(seed); }
 
+        @Override
         public int pick(List<Integer> enabled, int last) {
             return enabled.get(rnd.nextInt(enabled.size()));
         }
@@ -76,11 +81,13 @@ public final class Strategies {
         public Dfs(int bound) { this.bound = bound; }
 
         /** Подготовиться к новому прогону (позиция в пути, счётчик вытеснений). */
+        @Override
         public void beginRun() {
             pos = 0;
             preemptions = 0;
         }
 
+        @Override
         public int pick(List<Integer> enabled, int last) {
             Node node;
             if (pos < path.size()) {
@@ -101,6 +108,7 @@ public final class Strategies {
         }
 
         /** Выбрать следующий путь; false — дерево обойдено. */
+        @Override
         public boolean endRun() {
             // Прогон мог кончиться раньше (deadlock): развилки дальше pos к нему не относятся.
             while (path.size() > pos) path.remove(path.size() - 1);

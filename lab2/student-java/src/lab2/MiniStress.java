@@ -2,6 +2,7 @@ package lab2;
 
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.VarHandle;
+import java.util.Locale;
 import java.util.concurrent.CyclicBarrier;
 
 /** Mini-jcstress, store buffering:  T1: x=1; r1=y    T2: y=1; r2=x
@@ -27,34 +28,32 @@ public final class MiniStress {
         }
     }
 
-    public static void main(String[] a) throws Exception {
-        String mode = a[0];
-        int rounds = Integer.parseInt(a[1]);
+    static void run(String mode, int rounds, int batchSize) throws Exception {
         boolean naive = mode.equals("naive");               // a barrier around every single pair
-        int cells = naive ? 1 : Integer.parseInt(a[2]);
+        int cells = naive ? 1 : batchSize;
         String m = naive ? "plain" : mode;
-        int roundsTotal = naive ? rounds * Integer.parseInt(a[2]) : rounds;
+        long roundsTotal = naive ? (long) rounds * batchSize : rounds;
         x = new int[cells]; y = new int[cells]; r1 = new int[cells]; r2 = new int[cells];
         long[] hist = new long[4];                          // index = r1*2 + r2
         CyclicBarrier go = new CyclicBarrier(3), done = new CyclicBarrier(3);
         Thread t1 = new Thread(() -> loop(go, done, roundsTotal, () -> actor1(m, cells)));
         Thread t2 = new Thread(() -> loop(go, done, roundsTotal, () -> actor2(m, cells)));
         t1.start(); t2.start();
-        for (int r = 0; r < roundsTotal; r++) {
+        for (long r = 0; r < roundsTotal; r++) {
             go.await();
             done.await();
             for (int i = 0; i < cells; i++) { hist[r1[i] * 2 + r2[i]]++; x[i] = y[i] = 0; }
         }
         t1.join(); t2.join();
         long total = hist[0] + hist[1] + hist[2] + hist[3];
-        System.out.printf("mode=%s samples=%,d%n", mode, total);
+        System.out.printf(Locale.ROOT, "mode=%s samples=%,d%n", mode, total);
         String[] names = {"(0,0)", "(0,1)", "(1,0)", "(1,1)"};
         for (int k = 0; k < 4; k++)
-            System.out.printf("  %s %,14d  %7.3f%%%s%n", names[k], hist[k], 100.0 * hist[k] / total, k == 0 ? "  forbidden under seq_cst" : "");
+            System.out.printf(Locale.ROOT, "  %s %,14d  %7.3f%%%s%n", names[k], hist[k], 100.0 * hist[k] / total, k == 0 ? "  forbidden under seq_cst" : "");
     }
 
-    static void loop(CyclicBarrier go, CyclicBarrier done, int rounds, Runnable body) {
-        try { for (int r = 0; r < rounds; r++) { go.await(); body.run(); done.await(); } }
+    static void loop(CyclicBarrier go, CyclicBarrier done, long rounds, Runnable body) {
+        try { for (long r = 0; r < rounds; r++) { go.await(); body.run(); done.await(); } }
         catch (Exception e) { throw new RuntimeException(e); }
     }
 }
