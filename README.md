@@ -30,5 +30,5 @@ lect/   лекции (PDF)
 lab1/   лабораторная 1: задание, результаты заполняются прямо в README
 lab2/   лабораторная 2: задание и заготовки student-java/ и student-cpp/
 lab3/   лабораторная 3: задание, данные и заготовки student-java/ и student-cpp/
-lab4/   лабораторная 4: задание, стенд harness.py и заготовки student-java/ и student-cpp/
+lab4/   лабораторная 4: задание, стенд harness.py, решение и отчёт в student-java/
 ```
