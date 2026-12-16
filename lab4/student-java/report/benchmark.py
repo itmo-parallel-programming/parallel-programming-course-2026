@@ -25,6 +25,5 @@ if __name__ == '__main__':
     writer.writerow(['level', 'partitions', 'run', 'seconds', 'shuffle'])
     for run in range(1, 4):
         for partitions in (1, 2, 4, 8):
-            for level in (1, 2):
+            for level in (1, 2, 3, 4):
                 measure(writer, level, partitions, run)
-    measure(writer, 4, 4, 1)
